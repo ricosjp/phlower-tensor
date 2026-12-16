@@ -170,3 +170,23 @@ def test__convert_to_sparse_tensor_following_to_layout(
     _tensor = ph_array.to_tensor(sparse_layout=layout)
 
     assert _tensor.layout == desired
+
+
+@pytest.mark.parametrize("sp_type", ["coo", "csr", "csc"])
+@pytest.mark.parametrize("dtype", [None, np.float32])
+def test__copy_by_default(sp_type: str, dtype: np.dtype | None):
+    arr = sp.random(5, 4, density=0.5, format=sp_type, dtype=np.float32)
+    ph_array = phlower_array(arr, dtype=dtype)
+
+    assert not np.shares_memory(ph_array.to_numpy().data, arr.data)
+
+
+@pytest.mark.parametrize("sp_type", ["coo", "csr", "csc"])
+@pytest.mark.parametrize("dtype", [None, np.float32])
+def test__not_copy_when_dtype_is_unchanged(
+    sp_type: str, dtype: np.dtype | None
+):
+    arr = sp.random(5, 4, density=0.5, format=sp_type, dtype=np.float32)
+    ph_array = phlower_array(arr, dtype=dtype, copy=False)
+
+    assert ph_array.to_numpy() is arr
