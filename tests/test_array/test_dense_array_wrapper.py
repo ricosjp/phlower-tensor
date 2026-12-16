@@ -1,3 +1,5 @@
+import pathlib
+
 import numpy as np
 import pytest
 
@@ -85,3 +87,27 @@ def test__change_dtype_when_input_dtype_is_specified():
     ph_array = phlower_array(arr, dtype=np.float64)
 
     assert ph_array.to_numpy().dtype == np.float64
+
+
+@pytest.mark.parametrize("dtype", [None, np.float32])
+def test__copy_by_default(dtype: np.dtype | None):
+    arr = np.random.rand(2, 3).astype(np.float32)
+    ph_array = phlower_array(arr, dtype=dtype)
+
+    assert not np.shares_memory(ph_array.to_numpy(), arr)
+
+
+@pytest.mark.parametrize("dtype", [None, np.float32])
+def test__not_copy_when_dtype_is_unchanged(dtype: np.dtype | None):
+    arr = np.random.rand(2, 3).astype(np.float32)
+    ph_array = phlower_array(arr, dtype=dtype, copy=False)
+
+    assert ph_array.to_numpy() is arr
+
+
+def test__memory_mapped_array_is_not_read(tmp_path: pathlib.Path):
+    np.save(tmp_path / "x.npy", np.random.rand(4, 3).astype(np.float32))
+    arr = np.load(tmp_path / "x.npy", mmap_mode="r")
+    ph_array = phlower_array(arr, dtype=np.float32, copy=False)
+
+    assert isinstance(ph_array.to_numpy(), np.memmap)

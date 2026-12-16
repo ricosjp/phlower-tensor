@@ -20,6 +20,7 @@ def phlower_array(
     is_voxel: bool | None = None,
     dimensions: PhysicalDimensions | None = None,
     dtype: np.dtype | str | None = None,
+    copy: bool = True,
 ) -> IPhlowerArray:
     if isinstance(data, IPhlowerArray):
         if not _is_all_none(is_time_series, is_voxel, dimensions):
@@ -36,7 +37,7 @@ def phlower_array(
 
     if isinstance(data, DenseArrayType):
         return dense.NdArrayWrapper(
-            data.astype(dtype),
+            data.astype(dtype, copy=copy),
             is_time_series=is_time_series,
             is_voxel=is_voxel,
             dimensions=dimensions,
@@ -49,7 +50,7 @@ def phlower_array(
             )
 
         return sparse.SparseArrayWrapper(
-            data.astype(dtype), dimensions=dimensions
+            data.astype(dtype, copy=copy), dimensions=dimensions
         )
 
     raise ValueError(f"Unsupported data type: {data.__class__}, {type(data)}")
