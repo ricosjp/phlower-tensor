@@ -127,7 +127,11 @@ class _SparseGradSpMM(torch.autograd.Function):
             t_sparse_tensor = torch.sparse_coo_tensor(
                 t_indices, values, size=(size[1], size[0])
             )
-            grad_dense_x = torch.sparse.mm(t_sparse_tensor, grad_output)
+            # NOTE: Under autocast, the output and its gradient have a lower
+            # precision than the sparse values.
+            grad_dense_x = torch.sparse.mm(
+                t_sparse_tensor, grad_output.to(values.dtype)
+            )
 
         else:
             grad_dense_x = None

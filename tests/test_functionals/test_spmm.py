@@ -153,6 +153,25 @@ def test__spmm_gradient_correct(n_mat: int, n_feature: int):
     torch.testing.assert_close(values_for_phlower.grad, values_for_torch.grad)
 
 
+@pytest.mark.parametrize("repeat", [1, 3])
+def test__spmm_gradient_under_autocast(repeat: int):
+    sp_array = sp.random(10, 10, density=0.4, dtype=np.float32)
+    sparse_tensor = phlower_tensor(phlower_array(sp_array).to_tensor())
+    dense = torch.rand(10, 4)
+
+    gradients = []
+    for enabled in [True, False]:
+        x = dense.clone().requires_grad_(True)
+        with torch.autocast("cpu", dtype=torch.bfloat16, enabled=enabled):
+            h = spmm(sparse_tensor, phlower_tensor(x), repeat=repeat)
+        assert h.dtype == (torch.bfloat16 if enabled else torch.float32)
+        h.to_tensor().float().sum().backward()
+        gradients.append(x.grad)
+
+    actual, desired = gradients
+    torch.testing.assert_close(actual, desired, rtol=1.6e-2, atol=1e-5)
+
+
 @pytest.fixture
 def temporarily_limit_cuda_memory():
     # Setup, limiting memory
