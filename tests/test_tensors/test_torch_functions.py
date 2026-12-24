@@ -908,3 +908,30 @@ def test__nonlinear_function_raises_when_not_dimensionless(
         DimensionIncompatibleError, match="Should be dimensionless to apply"
     ):
         call(op, t)
+
+
+# region torch.isnan
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        pytest.param(lambda x: torch.isnan(x), id="args"),
+        pytest.param(lambda x: torch.isnan(input=x), id="kwargs"),
+    ],
+)
+@pytest.mark.parametrize("dimension", [None, {}, {"L": 1, "T": -1}])
+def test__torch_isnan(
+    call: Callable[..., PhlowerTensor], dimension: dict | None
+):
+    value = phlower_tensor(
+        torch.tensor([1.0, torch.nan, torch.inf]), dimension=dimension
+    )
+    actual = call(value)
+
+    assert isinstance(actual, PhlowerTensor)
+    assert actual.to_tensor().tolist() == [False, True, False]
+    assert actual.dimension == value.dimension
+
+
+# endregion

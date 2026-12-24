@@ -602,6 +602,13 @@ def torch_abs(
     return input
 
 
+@dimension_wrap_implements(torch.isnan)
+def torch_isnan(input: PhlowerDimensionTensor) -> PhlowerDimensionTensor:
+    # Same as the comparison operators, the mask keeps the dimension of input
+    # so that it can be used as the condition of torch.where.
+    return input
+
+
 @dimension_wrap_implements(torch.gt)
 def torch_gt(
     input: PhlowerDimensionTensor,
